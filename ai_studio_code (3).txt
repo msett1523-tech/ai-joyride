@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_desc">AI Joyride sees your screen and performs taps, scrolls, and typing from your voice or text commands.</string>
+</resources>
