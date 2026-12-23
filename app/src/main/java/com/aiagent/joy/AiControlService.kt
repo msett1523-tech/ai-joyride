@@ -38,6 +38,7 @@ class AiControlService : AccessibilityService() {
         report = onStatus
         val thisJob = scope.launch {
             try {
+                delay(1200)
                 for (step in 1..MAX_STEPS) {
                     report?.invoke("Step $step/$MAX_STEPS · Reading screen…")
                     val screenshot = captureScreen()
