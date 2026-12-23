@@ -2,7 +2,7 @@ name: Build AI Joyride APK
 
 on:
   push:
-    branches: [ main, master, feat/android-gemini-apk ]
+    branches: [ main, master, feat/android-gemini-apk, feature/easy-burmese-ui ]
   workflow_dispatch:
 
 permissions:
