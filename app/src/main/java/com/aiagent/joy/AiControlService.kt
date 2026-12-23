@@ -86,7 +86,7 @@ class AiControlService : AccessibilityService() {
                 if (taskJob === launchedJob) taskJob = null
             }
         }
-        taskJob = thisJob
+        taskJob = launchedJob
     }
 
     fun stopTask(reason: String = "Stopped", notify: Boolean = true) {
@@ -207,7 +207,7 @@ Coordinates are absolute pixels in the screenshot. Only choose actions clearly n
             val fence = 96.toChar().toString().repeat(3)
             val cleaned = responseText.trim().removePrefix(fence + "json")
                 .removePrefix(fence).removeSuffix(fence).trim()
-            JSONObject(cleaned)
+            return JSONObject(cleaned)
         } finally {
             connection.disconnect()
         }
