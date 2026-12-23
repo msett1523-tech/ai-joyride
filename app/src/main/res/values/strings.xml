@@ -1,0 +1,3 @@
+<resources>
+    <string name="accessibility_description">Allows AI Joyride to read the current screen and perform user-requested taps, swipes and text entry. The user can stop the agent at any time.</string>
+</resources>
