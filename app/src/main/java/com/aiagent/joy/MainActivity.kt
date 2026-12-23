@@ -21,6 +21,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("joyride_settings", MODE_PRIVATE)
+        val savedKey = runCatching { SecretStore.load(this) }.getOrDefault("")
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -31,28 +32,37 @@ class MainActivity : Activity() {
                 hint = hintText
                 setText(value)
                 if (secret) inputType = 129
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                )
             }
             root.addView(edit)
             return edit
         }
         root.addView(TextView(this).apply { text = "AI Joyride · Gemini Edition"; textSize = 22f })
         root.addView(TextView(this).apply {
-            text = "Your screen is captured only while a task is running. Screenshots are sent to Gemini for that task."
+            text = "Screenshots are sent to Gemini only while a task runs. Sensitive actions such as sending, paying or deleting are blocked by the agent rules."
             textSize = 13f
             setPadding(0, 12, 0, 12)
         })
-        apiKey = field("Gemini API key", prefs.getString("api_key", "") ?: "", true)
+        apiKey = field("Gemini API key (encrypted on device)", savedKey, true)
         model = field("Gemini model", prefs.getString("model", "gemini-2.5-flash") ?: "gemini-2.5-flash")
         instruction = field("What should I do on this phone?")
-        status = TextView(this).apply { text = "Save API key, enable Accessibility, then start a task."; setPadding(0, 16, 0, 16) }
+        status = TextView(this).apply {
+            text = "Save API key, enable Accessibility, then start a task."
+            setPadding(0, 16, 0, 16)
+        }
         root.addView(status)
         root.addView(Button(this).apply {
             text = "Save settings"
             setOnClickListener {
-                prefs.edit().putString("api_key", apiKey.text.toString().trim())
-                    .putString("model", model.text.toString().trim()).apply()
-                Toast.makeText(this@MainActivity, "Settings saved on this device", Toast.LENGTH_SHORT).show()
+                try {
+                    SecretStore.save(this@MainActivity, apiKey.text.toString().trim())
+                    prefs.edit().putString("model", model.text.toString().trim()).apply()
+                    Toast.makeText(this@MainActivity, "Encrypted settings saved on this device", Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    status.text = "Could not securely save API key: " + (e.message ?: "unknown error")
+                }
             }
         })
         root.addView(Button(this).apply {
@@ -69,12 +79,20 @@ class MainActivity : Activity() {
                     return@setOnClickListener
                 }
                 val selectedModel = model.text.toString().trim().ifBlank { "gemini-2.5-flash" }
-                prefs.edit().putString("api_key", key).putString("model", selectedModel).apply()
+                try {
+                    SecretStore.save(this@MainActivity, key)
+                    prefs.edit().putString("model", selectedModel).apply()
+                } catch (e: Exception) {
+                    status.text = "Could not securely save API key: " + (e.message ?: "unknown error")
+                    return@setOnClickListener
+                }
                 val service = AiControlService.instance
                 if (service == null) {
                     status.text = "Enable AI Joyride Controls in Android Accessibility settings, then return here."
                 } else {
-                    service.startTask(key, selectedModel, task) { message -> runOnUiThread { status.text = message } }
+                    service.startTask(key, selectedModel, task) { message ->
+                        runOnUiThread { status.text = message }
+                    }
                     status.text = "Task started. Press Stop here at any time."
                 }
             }
