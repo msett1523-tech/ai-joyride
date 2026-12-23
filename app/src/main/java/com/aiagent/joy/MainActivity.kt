@@ -41,7 +41,7 @@ class MainActivity : Activity() {
         }
         root.addView(TextView(this).apply { text = "AI Joyride · Gemini Edition"; textSize = 22f })
         root.addView(TextView(this).apply {
-            text = "Screenshots are sent to Gemini only while a task runs. Sensitive actions such as sending, paying or deleting are blocked by the agent rules."
+            text = "Open the app you want to control first. Then start a task here; AI Joyride returns to the previous app. Screenshots are sent to Gemini only while the task runs."
             textSize = 13f
             setPadding(0, 12, 0, 12)
         })
@@ -49,7 +49,7 @@ class MainActivity : Activity() {
         model = field("Gemini model", prefs.getString("model", "gemini-2.5-flash") ?: "gemini-2.5-flash")
         instruction = field("What should I do on this phone?")
         status = TextView(this).apply {
-            text = "Save API key, enable Accessibility, then start a task."
+            text = "Save API key, enable Accessibility, open the target app, then start a task."
             setPadding(0, 16, 0, 16)
         }
         root.addView(status)
@@ -59,7 +59,7 @@ class MainActivity : Activity() {
                 try {
                     SecretStore.save(this@MainActivity, apiKey.text.toString().trim())
                     prefs.edit().putString("model", model.text.toString().trim()).apply()
-                    Toast.makeText(this@MainActivity, "Encrypted settings saved on this device", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, "Encrypted settings saved", Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) {
                     status.text = "Could not securely save API key: " + (e.message ?: "unknown error")
                 }
@@ -93,7 +93,8 @@ class MainActivity : Activity() {
                     service.startTask(key, selectedModel, task) { message ->
                         runOnUiThread { status.text = message }
                     }
-                    status.text = "Task started. Press Stop here at any time."
+                    status.text = "Task started. Returning to your previous app…"
+                    window.decorView.postDelayed({ moveTaskToBack(true) }, 800)
                 }
             }
         })
