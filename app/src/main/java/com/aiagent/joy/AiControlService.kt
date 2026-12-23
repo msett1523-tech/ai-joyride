@@ -36,7 +36,8 @@ class AiControlService : AccessibilityService() {
     fun startTask(apiKey: String, model: String, instruction: String, onStatus: (String) -> Unit) {
         stopTask("Replacing previous task", notify = false)
         report = onStatus
-        val thisJob = scope.launch {
+        lateinit var launchedJob: Job
+        launchedJob = scope.launch {
             try {
                 delay(1200)
                 for (step in 1..MAX_STEPS) {
@@ -82,7 +83,7 @@ class AiControlService : AccessibilityService() {
             } catch (e: Exception) {
                 report?.invoke("Stopped: " + (e.message ?: "Unknown error"))
             } finally {
-                if (taskJob === thisJob) taskJob = null
+                if (taskJob === launchedJob) taskJob = null
             }
         }
         taskJob = thisJob
@@ -179,7 +180,7 @@ Coordinates are absolute pixels in the screenshot. Only choose actions clearly n
             .put(JSONObject().put("text", prompt))
             .put(JSONObject().put("inline_data", JSONObject()
                 .put("mime_type", "image/jpeg")
-                .put("data", Base64.encodeToString(imageBytes, Base64.NO_WRAP)))
+                .put("data", Base64.encodeToString(imageBytes, Base64.NO_WRAP))))
         val payload = JSONObject()
             .put("contents", JSONArray().put(JSONObject().put("parts", parts)))
             .put("generationConfig", JSONObject().put("temperature", 0.1)
