@@ -42,6 +42,8 @@ class AiControlService : AccessibilityService() {
                 for (step in 1..MAX_STEPS) {
                     report?.invoke("Step $step/$MAX_STEPS · Reading screen…")
                     val screenshot = captureScreen()
+                    val screenWidth = screenshot.width
+                    val screenHeight = screenshot.height
                     val action = try {
                         withContext(Dispatchers.IO) { askGemini(apiKey, model, instruction, step, screenshot) }
                     } finally {
@@ -50,13 +52,13 @@ class AiControlService : AccessibilityService() {
                     when (action.optString("action")) {
                         "tap" -> {
                             val x = action.optInt("x", -1); val y = action.optInt("y", -1)
-                            require(x >= 0 && y >= 0) { "Invalid tap coordinates" }
+                            require(x in 0 until screenWidth && y in 0 until screenHeight) { "Tap coordinates are outside the screenshot" }
                             performTap(x.toFloat(), y.toFloat())
                         }
                         "swipe" -> {
                             val x1 = action.optInt("x1", -1); val y1 = action.optInt("y1", -1)
                             val x2 = action.optInt("x2", -1); val y2 = action.optInt("y2", -1)
-                            require(listOf(x1, y1, x2, y2).all { it >= 0 }) { "Invalid swipe coordinates" }
+                            require(x1 in 0 until screenWidth && x2 in 0 until screenWidth && y1 in 0 until screenHeight && y2 in 0 until screenHeight) { "Swipe coordinates are outside the screenshot" }
                             performSwipe(x1.toFloat(), y1.toFloat(), x2.toFloat(), y2.toFloat())
                         }
                         "type" -> {
